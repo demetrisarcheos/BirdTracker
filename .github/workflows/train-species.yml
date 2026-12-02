@@ -11,7 +11,7 @@ on:
         default: "30"
   push:
     branches: [main]
-    paths: ["training/**", "!training/clays/**"]
+    paths: ["training/**", "!training/clays/**", "!training/birds/**"]
 
 permissions:
   contents: write
