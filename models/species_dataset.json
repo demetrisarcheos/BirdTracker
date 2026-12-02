@@ -1,26 +1,26 @@
 {
   "Wood Pigeon": {
-    "train": 792,
-    "val": 102
+    "train": 783,
+    "val": 108
   },
   "Song Thrush": {
-    "train": 801,
-    "val": 101
+    "train": 805,
+    "val": 100
   },
   "Chukar Partridge": {
-    "train": 817,
-    "val": 102
+    "train": 820,
+    "val": 100
   },
   "Eurasian Skylark": {
-    "train": 824,
-    "val": 101
+    "train": 814,
+    "val": 105
   },
   "Hooded Crow": {
-    "train": 798,
-    "val": 107
+    "train": 792,
+    "val": 105
   },
   "Other Bird": {
-    "train": 2037,
-    "val": 265
+    "train": 2055,
+    "val": 268
   }
 }
