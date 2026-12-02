@@ -11,14 +11,14 @@ on screen.
 | Mac with **Xcode 16 or later** | iOS apps can only be built and signed on macOS (a cloud Mac or a CI service with macOS runners also works) |
 | iPhone running **iOS 17+** | The simulator has no camera, so test on a real phone |
 | Apple ID | A free account can install to your own phone; publishing to the App Store needs the paid developer programme |
-| Python 3.10+ on macOS or Linux/WSL | Only to export the YOLO26 model once |
+| Python 3.10+ on macOS or Linux/WSL | Only to export the bird model to Core ML (the GitHub build does this) |
 
 ## Build steps
 
 ```bash
-# 1. Export YOLO26 to Core ML (macOS or Linux/WSL)
+# 1. Export the bird detector to Core ML (macOS or Linux/WSL)
 pip install -U ultralytics coremltools "numpy<2.0"
-python scripts/export_yolo26.py          # writes BirdTracker/Models/yolo26n.mlpackage
+python scripts/export_yolo26.py          # models/BirdDetector.pt -> BirdTracker/Models/BirdDetector.mlpackage
 
 # 2. Generate the Xcode project (on the Mac)
 brew install xcodegen
@@ -30,7 +30,7 @@ open BirdTracker.xcodeproj
    change the bundle ID if needed.
 4. Plug in the iPhone, select it as the run destination, press **Run**.
 
-If `yolo26n.mlpackage` does not show up under *Models* in Xcode, drag it into the project and tick
+If `BirdDetector.mlpackage` does not show up under *Models* in Xcode, drag it into the project and tick
 the BirdTracker target.
 
 ## Project layout
@@ -44,15 +44,16 @@ BirdTracker/
   Tracking/     CameraGeometry.swift, KalmanCV3D.swift, MultiBirdTracker.swift
   Engine/       BirdTrackingEngine.swift (camera → detector → tracker → UI)
   UI/           ContentView, HUDView, SettingsView, Formatting
-  Models/       put yolo26n.mlpackage here
+  Models/       BirdDetector.mlpackage goes here (the build adds it)
 scripts/export_yolo26.py
 project.yml     XcodeGen project definition
 ```
 
 ## How the measurements work
 
-**1. Detection.** Each frame goes through YOLO26 (COCO weights, class 14 = *bird*). YOLO26 is
-NMS-free, so its `[N, 6]` output is used directly; older-style outputs are also supported.
+**1. Detection.** Each frame goes through our own one-class YOLO26n bird detector
+(`models/BirdDetector.pt`, see *Bird detector training* below). YOLO26 is NMS-free, so its `[N, 6]`
+output is used directly; older-style outputs are also supported.
 
 **2. Distance — from apparent size.** One camera cannot see depth, so the app uses the pinhole
 camera model:
@@ -267,11 +268,30 @@ coming back from the background, and it can be changed in Settings › Mode.
 - Keep zoom at 1× (the code locks it) — zoom changes the focal length.
 - If directions look wrong, calibrate the compass (wave the phone in a figure-8). Away from
   metal/magnets heading is typically within a few degrees.
-- Distant birds that are only a few pixels wide may not be detected; `yolo26s` detects small birds
-  better at some frame-rate cost.
+- Distant birds that are only a few pixels wide may not be detected.
 - Flocks: each bird is tracked separately, but overlapping birds can swap IDs.
-- For better accuracy on a specific species, fine-tune YOLO26 on a bird dataset and pick the matching
-  size preset.
+- Pick the size preset that matches the species: distance scales with it.
+
+## Bird detector training
+
+The stock YOLO26n (COCO "bird" class) found only 16 % of the birds in real ShotKam gun-camera
+footage of wood pigeons. `models/BirdDetector.pt` is YOLO26n fine-tuned on that footage plus the
+3,328 COCO photos that contain birds, so it keeps working on other scenes. It was trained on a
+laptop CPU (`training/birds/`); the videos, frames and labels stay on that laptop and are not in
+this repository.
+
+1. `extract_shotkam.py` takes frames from the videos and paints out the ShotKam reticle; whole
+   clips are split into training and test sets so test birds are never seen in training.
+2. `redraft.py` (YOLO26x at 1280 px) and `crop_sheets.py` draft boxes; every box was checked by
+   eye (`apply_decisions.py`). Falling birds after a shot count as birds; unclear spots are painted
+   over. The 9 test clips were checked by hand in makesense.ai (`REVIEW.md`).
+3. `fetch_coco_birds.py` downloads the COCO bird photos; `train_birds.py` fine-tunes at 640 px.
+4. `publish_model.py` writes `models/BirdDetector.pt` (weights only, class named `bird`) and
+   `models/bird_report.json`; `eval_test.py` scores a model on the test clips.
+
+On the 9 test clips (152 frames, 156 birds): AP 0.92 (stock model 0.26); at the app's default
+confidence of 50 % it finds 87 % of the birds with 88 % of its boxes correct. The iOS build exports
+it to Core ML (`scripts/export_yolo26.py`).
 
 ## Status
 

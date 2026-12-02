@@ -238,7 +238,8 @@ final class BirdTrackingEngine: ObservableObject {
         loadoutLock.unlock()
         let kind = UserMode.current.targetKind
         return FrameSettings(kind: kind,
-                             confidence: Float(defaults.double(forKey: AppSettings.confidenceKey)),
+                             confidence: Float(defaults.double(forKey: kind == .clay ? AppSettings.confidenceKey
+                                                                              : AppSettings.birdConfidenceKey)),
                              birdSize: kind == .clay ? ClayType.current.diameter
                                 : max(0.05, defaults.double(forKey: AppSettings.birdSizeKey)),
                              identifySpecies: kind == .bird && defaults.bool(forKey: AppSettings.identifySpeciesKey),

@@ -17,8 +17,8 @@ enum DetectorError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotFound:
-            return "No YOLO26 Core ML model found in the app bundle. Run scripts/export_yolo26.py, " +
-                "put the .mlpackage in BirdTracker/Models and rebuild."
+            return "This build has no bird detector (BirdDetector). The iOS build workflow exports it " +
+                "from models/BirdDetector.pt; check that step of the build."
         case .clayModelNotFound:
             return "This build has no clay-target model yet. It is trained on GitHub by the " +
                 "\"Train clay model\" workflow; the next app build includes it."
@@ -31,17 +31,14 @@ struct DetectorTarget {
     let modelName: String
     let classIndex: Int
     let label: String
-    /// Fall back to any other yolo*.mlmodelc in the bundle (not for clays: a bird model would
-    /// "find" nothing useful).
-    let allowOtherModels: Bool
     let missingError: DetectorError
 
-    /// "bird" is class 14 in the COCO-80 label set that the stock YOLO26 weights use.
-    static let bird = DetectorTarget(modelName: AppSettings.modelName, classIndex: 14, label: "bird",
-                                     allowOtherModels: true, missingError: .modelNotFound)
-    /// Our own one-class model.
+    /// Our own one-class models (class 0). No fallback to another bundled model: in a stock
+    /// COCO model class 0 is "person".
+    static let bird = DetectorTarget(modelName: AppSettings.modelName, classIndex: 0, label: "bird",
+                                     missingError: .modelNotFound)
     static let clay = DetectorTarget(modelName: AppSettings.clayModelName, classIndex: 0, label: "clay",
-                                     allowOtherModels: false, missingError: .clayModelNotFound)
+                                     missingError: .clayModelNotFound)
 
     static func forKind(_ kind: TargetKind) -> DetectorTarget { kind == .bird ? .bird : .clay }
 }
@@ -62,11 +59,7 @@ final class BirdDetector {
 
     init(target: DetectorTarget = .bird) throws {
         self.target = target
-        let bundle = Bundle.main
-        let all = bundle.urls(forResourcesWithExtension: "mlmodelc", subdirectory: nil) ?? []
-        let fallback = target.allowOtherModels
-            ? all.first(where: { $0.lastPathComponent.lowercased().hasPrefix("yolo") }) : nil
-        guard let url = bundle.url(forResource: target.modelName, withExtension: "mlmodelc") ?? fallback else {
+        guard let url = Bundle.main.url(forResource: target.modelName, withExtension: "mlmodelc") else {
             throw target.missingError
         }
 

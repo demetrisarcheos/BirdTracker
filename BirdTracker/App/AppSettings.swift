@@ -2,7 +2,9 @@ import Foundation
 
 enum AppSettings {
     static let birdSizeKey = "birdSizeMeters"
-    static let confidenceKey = "confidenceThreshold"
+    /// Detection confidence threshold, one per mode: the bird and clay models score differently.
+    static let birdConfidenceKey = "birdConfidenceThreshold"
+    static let confidenceKey = "confidenceThreshold"          // clays (the original shared key)
     static let speedUnitKey = "speedUnit"
     static let identifySpeciesKey = "identifySpecies"
     static let showLeadPointKey = "showLeadPoint"
@@ -15,14 +17,16 @@ enum AppSettings {
     static let userModeKey = "userMode"
     static let clayTypeKey = "clayType"
 
-    /// Name of the bundled Core ML model (without extension). Any yolo*.mlpackage also works.
-    static let modelName = "yolo26n"
+    /// Bird detector: YOLO26n fine-tuned on ShotKam pigeon footage plus COCO bird photos
+    /// (training/birds/train_birds.py). One class, 0 = bird.
+    static let modelName = "BirdDetector"
     /// Clay-target detector trained by .github/workflows/train-clay.yml.
     static let clayModelName = "ClayDetector"
 
     static func registerDefaults() {
         var defaults: [String: Any] = [
             birdSizeKey: BirdSizePreset.pigeon.meters,
+            birdConfidenceKey: 0.50,
             confidenceKey: 0.30,
             speedUnitKey: SpeedUnit.kmh.rawValue,
             identifySpeciesKey: true,

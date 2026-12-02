@@ -7,6 +7,7 @@ xcuserdata/
 
 # Model files (exported in CI or locally by scripts/export_yolo26.py)
 *.pt
+!models/BirdDetector.pt
 BirdTracker/Models/*.mlpackage/
 
 # Packaging output
@@ -20,3 +21,13 @@ xcodebuild.log
 dataset/
 runs/
 *-cls.pt
+
+# Raw hunting videos (kept local; only extracted, labelled frames are used for training)
+ShotKam Videos/
+*.mp4
+*.MP4
+*.mov
+*.MOV
+.claude/
+.venv/
+local/

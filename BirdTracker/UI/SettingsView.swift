@@ -2,7 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(AppSettings.birdSizeKey) private var birdSize = BirdSizePreset.pigeon.meters
-    @AppStorage(AppSettings.confidenceKey) private var confidence = 0.30
+    @AppStorage(AppSettings.birdConfidenceKey) private var birdConfidence = 0.50
+    @AppStorage(AppSettings.confidenceKey) private var clayConfidence = 0.30
     @AppStorage(AppSettings.speedUnitKey) private var speedUnitRaw = SpeedUnit.kmh.rawValue
     @AppStorage(AppSettings.identifySpeciesKey) private var identifySpecies = true
     @AppStorage(AppSettings.showLeadPointKey) private var showLeadPoint = true
@@ -138,8 +139,9 @@ struct SettingsView: View {
 
                 Section {
                     VStack(alignment: .leading) {
-                        Text(String(format: "Confidence threshold: %.0f %%", confidence * 100))
-                        Slider(value: $confidence, in: 0.1...0.9, step: 0.05)
+                        Text(String(format: "Confidence threshold (%@): %.0f %%", shooter ? "clays" : "birds",
+                                    (shooter ? clayConfidence : birdConfidence) * 100))
+                        Slider(value: shooter ? $clayConfidence : $birdConfidence, in: 0.1...0.9, step: 0.05)
                     }
                     Toggle("High frame rate (up to 60 fps)", isOn: $highFrameRate)
                     Toggle("Centre zoom (longer range at the reticle)", isOn: $centreZoom)

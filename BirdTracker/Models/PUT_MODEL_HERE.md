@@ -1,2 +1,3 @@
-Place `yolo26n.mlpackage` (produced by `scripts/export_yolo26.py`) in this folder.
-Xcode compiles it into `yolo26n.mlmodelc` inside the app bundle, which `BirdDetector` loads at runtime.
+The iOS build puts the Core ML models here: `BirdDetector.mlpackage` (exported from
+`models/BirdDetector.pt` by `scripts/export_yolo26.py`), plus `BirdSpecies` and `ClayDetector`
+copied from `models/`. Xcode compiles each into a `.mlmodelc` that the app loads by name.

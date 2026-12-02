@@ -28,8 +28,8 @@ jobs:
         id: model-cache
         uses: actions/cache@v4
         with:
-          path: BirdTracker/Models/yolo26n.mlpackage
-          key: yolo26n-coreml-${{ hashFiles('scripts/export_yolo26.py') }}
+          path: BirdTracker/Models/BirdDetector.mlpackage
+          key: bird-detector-coreml-${{ hashFiles('scripts/export_yolo26.py', 'models/BirdDetector.pt') }}
 
       - uses: actions/setup-python@v5
         if: steps.model-cache.outputs.cache-hit != 'true'
@@ -51,7 +51,7 @@ jobs:
             echo "::warning title=No clay model::Run the 'Train clay model' workflow; shooter mode has no detector in this build."
           fi
 
-      - name: Export YOLO26 to Core ML
+      - name: Export bird detector to Core ML
         if: steps.model-cache.outputs.cache-hit != 'true'
         run: |
           set +e

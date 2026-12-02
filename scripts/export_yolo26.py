@@ -1,16 +1,15 @@
 """
-Export Ultralytics YOLO26 to Core ML for the BirdTracker iOS app.
+Export the bird detector to Core ML for the BirdTracker iOS app.
 
-Run on macOS or Linux/WSL (coremltools does not support native Windows):
+Run on macOS or Linux/WSL (coremltools does not support native Windows); the iOS build workflow
+runs it on every build that changes the model:
 
     pip install -U ultralytics coremltools "numpy<2.0"   # newer NumPy breaks coremltools
-    python scripts/export_yolo26.py            # yolo26n (fastest, recommended)
-    python scripts/export_yolo26.py yolo26s    # more accurate on small/distant birds
+    python scripts/export_yolo26.py                       # models/BirdDetector.pt
 
-The resulting .mlpackage is copied to BirdTracker/Models/. The app detects the COCO
-"bird" class (index 14), so the stock COCO weights work out of the box. To use your own
-bird-only fine-tuned weights, pass the path to your .pt file instead and make sure
-"bird" stays class 14, or change BirdDetector.cocoBirdClass.
+The weights are our one-class YOLO26n fine-tune (class 0 = bird, trained by
+training/birds/train_birds.py). The .mlpackage is named after the .pt file and copied to
+BirdTracker/Models/, where the app loads it as AppSettings.modelName ("BirdDetector").
 """
 import shutil
 import sys
@@ -18,11 +17,10 @@ from pathlib import Path
 
 from ultralytics import YOLO
 
-weights = sys.argv[1] if len(sys.argv) > 1 else "yolo26n"
-if not weights.endswith(".pt"):
-    weights += ".pt"
+root = Path(__file__).resolve().parents[1]
+weights = sys.argv[1] if len(sys.argv) > 1 else str(root / "models" / "BirdDetector.pt")
 
-model = YOLO(weights)  # downloads official weights on first use
+model = YOLO(weights)
 
 try:
     # Adds a Vision-friendly NMS pipeline where supported. YOLO26 is NMS-free
@@ -33,7 +31,7 @@ except Exception as exc:  # noqa: BLE001
     exported = model.export(format="coreml", imgsz=640, half=True)
 
 src = Path(exported)
-dest_dir = Path(__file__).resolve().parents[1] / "BirdTracker" / "Models"
+dest_dir = root / "BirdTracker" / "Models"
 dest_dir.mkdir(parents=True, exist_ok=True)
 dest = dest_dir / src.name
 if dest.exists():
