@@ -82,8 +82,9 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tee xcodebuild.log | grep -E "error:|warning: .*BirdTracker|BUILD (SUCCEEDED|FAILED)" || true
-          if [ ! -d build/Build/Products/Release-iphoneos/BirdTracker.app ]; then
-            msg=$( (grep -E "error:" xcodebuild.log || tail -40 xcodebuild.log) | sed 's#.*/BirdTracker/BirdTracker/##' | sort -u | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          # The .app folder can exist without its executable when compilation fails.
+          if [ ! -f build/Build/Products/Release-iphoneos/BirdTracker.app/BirdTracker ]; then
+            msg=$( (grep -E "error:|\*\* BUILD FAILED|Command .* failed" xcodebuild.log || tail -40 xcodebuild.log) | sed 's#.*/BirdTracker/BirdTracker/##' | sort -u | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Xcode build failed::$msg"
             exit 1
           fi
