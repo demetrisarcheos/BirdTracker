@@ -84,7 +84,8 @@ struct HUDView: View {
                 Text(speciesEnabled ? "Identifying…" : "Bird").font(.headline).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(String(format: "wingspan %.2f m · %@", bird.wingspan,
+            Text(String(format: "%@ %.2f m · %@", bird.sizeIsBody ? "body" : "wingspan",
+                        bird.sizeIsBody ? bird.sizeUsed : bird.wingspan,
                         bird.wingspanFromSpecies ? "species" : "preset"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)

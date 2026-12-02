@@ -67,6 +67,12 @@ field of view). The bird's real size comes from the **size class you pick in Set
 eagle). The box size is median-filtered over ~15 frames to cancel out wing beats.
 *Accuracy is only as good as the chosen size: a 20 % size error gives a 20 % distance and speed error.*
 
+**Perched birds** fold their wings, so their box spans the body, not the wingspan. When a bird has
+not moved for ~0.4 s and its box is not wide (wings not spread, unlike a hovering bird), the app uses
+its **body length** instead: the species' typical length once it is identified (wood pigeon 0.41 m),
+otherwise 55 % of the preset wingspan. Without this a perched pigeon read about 1.8× too far away.
+The bird panel shows which size is in use (`body 0.41 m` or `wingspan 0.75 m`).
+
 **3. 3D position in the real world.** The bird's pixel position plus distance gives a 3D point in
 camera coordinates. Core Motion's attitude (gyro + accelerometer + magnetometer) rotates it into a
 world frame (north / west / up). Because of this, **panning the phone to follow a bird does not count

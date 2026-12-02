@@ -25,13 +25,17 @@ struct BirdReadout: Identifiable, Equatable {
     /// Best species guess (display name) and its averaged confidence, if any.
     let species: String?
     let speciesConfidence: Float?
-    /// Wingspan used for the distance maths, and whether it came from the species.
+    /// Wingspan of the bird, and whether it came from the species.
     let wingspan: Double
     let wingspanFromSpecies: Bool
     /// Hunting simulation: where to aim and how close the reticle is to it.
     let lead: LeadSolution?
     /// A clay target (shooter mode) rather than a bird; `wingspan` is then the clay's diameter.
     var isClay = false
+    /// Real size the distance was worked out from: the wingspan, or for a perched bird with folded
+    /// wings its body length (`sizeIsBody`).
+    var sizeUsed: Double = 0
+    var sizeIsBody = false
 }
 
 /// Associates detections across frames, runs a 3D Kalman filter per bird and
@@ -51,6 +55,8 @@ final class MultiBirdTracker {
         var depthHistory: [(t: Double, d: Double)] = []
         var filter = KalmanCV3D()
         var wingspanInUse: Double?
+        /// Body length to use instead while the bird sits still with folded wings.
+        var bodyLengthInUse: Double?
         var lastClassified = -Double.infinity
         var speciesHistory: [[String: Float]] = []
         /// Clays: last time the track was clearly flying (−∞ = never). Things that never move —
@@ -207,12 +213,26 @@ final class MultiBirdTracker {
         if track.speciesHistory.count > speciesHistoryLength { track.speciesHistory.removeFirst() }
     }
 
-    /// Wingspan from a confidently identified species, if known.
-    private func speciesWingspan(of track: Track) -> Double? {
+    /// Confidently identified species label, if any.
+    private func confidentSpecies(of track: Track) -> String? {
         guard track.speciesHistory.count >= 2,
               let best = track.bestSpecies, best.confidence >= useSpeciesSizeAbove else { return nil }
-        return SpeciesWingspan.meters(for: best.label)
+        return best.label
     }
+
+    /// Wingspan from a confidently identified species, if known.
+    private func speciesWingspan(of track: Track) -> Double? {
+        confidentSpecies(of: track).flatMap(SpeciesWingspan.meters(for:))
+    }
+
+    /// Body length of a perched bird: the species' when known, otherwise a typical share of the wingspan.
+    private func bodyLength(of track: Track, wingspan: Double, useSpeciesSize: Bool) -> Double {
+        (useSpeciesSize ? confidentSpecies(of: track).flatMap(SpeciesWingspan.bodyLength(for:)) : nil)
+            ?? wingspan * SpeciesWingspan.bodyToWingspan
+    }
+
+    /// A still bird whose box is not wide has its wings folded (a hovering bird spreads them).
+    static let foldedMaxWidthToHeight = 1.25
 
     // MARK: - Measurement update
 
@@ -248,6 +268,7 @@ final class MultiBirdTracker {
             track.depthHistory.removeAll()
         }
         track.wingspanInUse = wingspan
+        track.bodyLengthInUse = bodyLength(of: track, wingspan: wingspan, useSpeciesSize: useSpeciesSize)
 
         let depth = geometry.depth(realSizeMeters: wingspan, sizePixels: medianSize)
         track.depthHistory.append((time, depth))
@@ -336,9 +357,9 @@ final class MultiBirdTracker {
     private func readout(for track: Track, time: Double, presetSize: Double,
                          geometry: CameraGeometry, leadGeometry: CameraGeometry?, leadAhead: Double,
                          loadout: Loadout) -> BirdReadout {
-        let p = track.filter.position
+        var p = track.filter.position
         let v = track.filter.velocity
-        let distance = simd_length(p)
+        var distance = simd_length(p)
 
         var speed: Double?, bearing: Double?, vertical: Double?, radial: Double?
         var motion = SIMD3<Double>.zero          // velocity that is actually believed
@@ -378,6 +399,17 @@ final class MultiBirdTracker {
             speciesConfidence = best.confidence
         }
         let wingspan = track.wingspanInUse ?? presetSize
+        // Distances are measured against the wingspan. A perched bird with folded wings shows only its
+        // body, so it is nearer than that by body length ÷ wingspan. It is not moving, so scaling the
+        // position at readout time is exact and the filter keeps running on one scale.
+        var sizeUsed = wingspan
+        let wPx = Double(track.rect.width * geometry.imageSize.width)
+        let hPx = Double(track.rect.height * geometry.imageSize.height)
+        if perched, let body = track.bodyLengthInUse, wPx <= Self.foldedMaxWidthToHeight * hPx {
+            sizeUsed = body
+            p *= body / wingspan
+            distance = simd_length(p)
+        }
         // Gun camera: the video arrives a little late, so move the bird to where it is now.
         let leadPosition = speed == nil ? p : p + motion * leadAhead
         // Birds: aim at the head, neck and chest rather than the middle of the box (wings and lower
@@ -398,6 +430,7 @@ final class MultiBirdTracker {
                            species: species, speciesConfidence: speciesConfidence,
                            wingspan: wingspan,
                            wingspanFromSpecies: abs(wingspan - presetSize) > 1e-6,
-                           lead: lead, isClay: isClay)
+                           lead: lead, isClay: isClay,
+                           sizeUsed: sizeUsed, sizeIsBody: sizeUsed != wingspan)
     }
 }
