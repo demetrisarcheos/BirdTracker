@@ -17,8 +17,8 @@ enum DetectorError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotFound:
-            return "This build has no bird detector (BirdDetector). The iOS build workflow exports it " +
-                "from models/BirdDetector.pt; check that step of the build."
+            return "This build has no bird detector (BirdModel). The iOS build workflow exports it " +
+                "from models/BirdModel.pt; check that step of the build."
         case .clayModelNotFound:
             return "This build has no clay-target model yet. It is trained on GitHub by the " +
                 "\"Train clay model\" workflow; the next app build includes it."

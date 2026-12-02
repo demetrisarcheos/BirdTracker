@@ -5,7 +5,7 @@ they are not swamped) and the COCO bird photos (local/coco_birds). Validation: t
 test clips (local/birds/dataset/images/test, filled in by eval_test.py).
 Nothing here leaves the laptop. Results go to local/runs/birds/.
 Usage: .venv/Scripts/python.exe training/birds/train_birds.py [hours]
-Then: training/birds/publish_model.py copies the result to models/BirdDetector.pt.
+Then: training/birds/publish_model.py copies the result to models/BirdModel.pt.
 """
 
 import sys

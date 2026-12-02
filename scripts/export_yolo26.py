@@ -5,11 +5,11 @@ Run on macOS or Linux/WSL (coremltools does not support native Windows); the iOS
 runs it on every build that changes the model:
 
     pip install -U ultralytics coremltools "numpy<2.0"   # newer NumPy breaks coremltools
-    python scripts/export_yolo26.py                       # models/BirdDetector.pt
+    python scripts/export_yolo26.py                       # models/BirdModel.pt
 
 The weights are our one-class YOLO26n fine-tune (class 0 = bird, trained by
 training/birds/train_birds.py). The .mlpackage is named after the .pt file and copied to
-BirdTracker/Models/, where the app loads it as AppSettings.modelName ("BirdDetector").
+BirdTracker/Models/, where the app loads it as AppSettings.modelName ("BirdModel").
 """
 import shutil
 import sys
@@ -18,7 +18,7 @@ from pathlib import Path
 from ultralytics import YOLO
 
 root = Path(__file__).resolve().parents[1]
-weights = sys.argv[1] if len(sys.argv) > 1 else str(root / "models" / "BirdDetector.pt")
+weights = sys.argv[1] if len(sys.argv) > 1 else str(root / "models" / "BirdModel.pt")
 
 model = YOLO(weights)
 

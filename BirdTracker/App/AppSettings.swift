@@ -18,8 +18,9 @@ enum AppSettings {
     static let clayTypeKey = "clayType"
 
     /// Bird detector: YOLO26n fine-tuned on ShotKam pigeon footage plus COCO bird photos
-    /// (training/birds/train_birds.py). One class, 0 = bird.
-    static let modelName = "BirdDetector"
+    /// (training/birds/train_birds.py). One class, 0 = bird. Xcode generates a Swift class named
+    /// after each model, so this must not be the name of one of our types (e.g. BirdDetector).
+    static let modelName = "BirdModel"
     /// Clay-target detector trained by .github/workflows/train-clay.yml.
     static let clayModelName = "ClayDetector"
 

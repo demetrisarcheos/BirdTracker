@@ -28,8 +28,8 @@ jobs:
         id: model-cache
         uses: actions/cache@v4
         with:
-          path: BirdTracker/Models/BirdDetector.mlpackage
-          key: bird-detector-coreml-${{ hashFiles('scripts/export_yolo26.py', 'models/BirdDetector.pt') }}
+          path: BirdTracker/Models/BirdModel.mlpackage
+          key: bird-detector-coreml-${{ hashFiles('scripts/export_yolo26.py', 'models/BirdModel.pt') }}
 
       - uses: actions/setup-python@v5
         if: steps.model-cache.outputs.cache-hit != 'true'

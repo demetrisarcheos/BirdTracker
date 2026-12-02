@@ -7,7 +7,7 @@ xcuserdata/
 
 # Model files (exported in CI or locally by scripts/export_yolo26.py)
 *.pt
-!models/BirdDetector.pt
+!models/BirdModel.pt
 BirdTracker/Models/*.mlpackage/
 
 # Packaging output

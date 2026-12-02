@@ -1,4 +1,4 @@
-"""Copies trained bird weights to models/BirdDetector.pt, ready for the public repo.
+"""Copies trained bird weights to models/BirdModel.pt, ready for the public repo.
 
 - Names the single class "bird" (single-class training saves it as "item", and the app matches
   the label "bird").
@@ -17,7 +17,7 @@ import zipfile
 import torch
 
 src = sys.argv[1] if len(sys.argv) > 1 else "local/runs/birds/weights/last.pt"
-dst = "models/BirdDetector.pt"
+dst = "models/BirdModel.pt"
 
 ck = torch.load(src, map_location="cpu", weights_only=False)
 m = ck["model"]
